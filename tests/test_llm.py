@@ -59,7 +59,7 @@ class AgentRobustnessTest(unittest.TestCase):
     def test_validator_string_false_means_failed(self):
         reply = json.dumps({
             "passed": "false", "checks": "oops",
-            "missing_requirements": "budget", "errors": [],
+            "missing_requirements": "schedule", "errors": [],
             "feedback": "Fix it",
         })
         result = self.with_replies(
@@ -70,7 +70,7 @@ class AgentRobustnessTest(unittest.TestCase):
         )
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["checks"], [])
-        self.assertEqual(result["missing_requirements"], ["budget"])
+        self.assertEqual(result["missing_requirements"], ["schedule"])
 
     def test_invalid_json_is_repaired_once(self):
         replies = ["not json at all", json.dumps({"objective": "Do X"})]
@@ -114,3 +114,27 @@ class DemoModeTest(unittest.TestCase):
         from core.demo import run_demo_workflow
         with self.assertRaises(ValueError):
             run_demo_workflow("  ", delay=0)
+
+
+class ValidatorGuardrailTest(unittest.TestCase):
+    def test_hallucinated_budget_claim_is_dropped(self):
+        from agents.validator import sanitize_validation
+        missing, errors, checks, dropped = sanitize_validation(
+            ["Budget allocation for practice questions"],
+            ["The schedule only includes 6 days instead of 7"],
+            [],
+            "Create a 7-day study plan with practice questions",
+            "Day 7: Graphs. Practice questions: What is BFS? " + "? " * 6,
+        )
+        self.assertEqual(missing, [])
+        self.assertEqual(errors, [])
+        self.assertGreaterEqual(dropped, 2)
+
+    def test_genuine_missing_item_survives(self):
+        from agents.validator import sanitize_validation
+        missing, _, _, dropped = sanitize_validation(
+            ["Event schedule"], [], [], "Plan a workshop with a schedule",
+            "Some output without the requested item.",
+        )
+        self.assertEqual(missing, ["Event schedule"])
+        self.assertEqual(dropped, 0)

@@ -312,8 +312,10 @@ SAMPLE_TASKS = {
     "Choose a sample task...": "",
     "Quick demo - 7-day study plan (fastest)": (
         "Create a 7-day study plan for Data Structures, 1 hour per day. "
-        "Include the topic for each day and two practice questions per "
-        "day. Keep it concise, in a table."
+        "Present a table with exactly 7 rows labelled Day 1 to Day 7, "
+        "with columns: Day, Topic, Practice Questions. In the Practice "
+        "Questions column write 2 actual questions per day, each ending "
+        "with a question mark. Keep it concise."
     ),
     "1-day workshop with budget": (
         "Plan a 1-day college tech workshop for 40 students with a "

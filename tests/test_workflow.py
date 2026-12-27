@@ -41,10 +41,10 @@ VALIDATOR_PASS = json.dumps({
 VALIDATOR_FAIL = json.dumps({
     "passed": False,
     "checks": [{"criterion": "Budget", "status": "failed",
-                "explanation": "No budget table"}],
-    "missing_requirements": ["budget allocation"],
+                "explanation": "No schedule included"}],
+    "missing_requirements": ["event schedule"],
     "errors": [],
-    "feedback": "1. Add a budget table totalling Rs. 20000.",
+    "feedback": "1. Add the day-wise event schedule.",
 })
 REPORTER = "# Final report\nThe hackathon plan is ready."
 
@@ -87,7 +87,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(result["total_attempts"], 2)
         # The retry prompt must carry the validator's feedback.
         retry_prompt = fake.prompts[4]
-        self.assertIn("budget allocation", retry_prompt)
+        self.assertIn("event schedule", retry_prompt)
         statuses = [e["status"] for e in result["trace"]]
         self.assertIn("retrying", statuses)
 

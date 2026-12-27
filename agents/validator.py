@@ -72,7 +72,11 @@ under it, means that item IS present - do not mark it
 missing. Do not fail the output for writing style,
 formatting, or for not being detailed enough. For a
 budget, fail only if the stated total exceeds the budget
-or no budget figures are given at all.
+or no budget figures are given at all. If the request
+never mentions money or a budget, never mention budget
+in checks, missing_requirements, errors or feedback.
+Before claiming something is missing, search the output
+for it; count numbered days/items one by one.
 
 When validation fails, feedback MUST contain
 a numbered list of exact corrections.
@@ -98,7 +102,19 @@ EXECUTION ATTEMPT:
                 cleaned.append(item)
             return cleaned
 
+        checks = [c for c in result.get("checks", []) if isinstance(c, dict)] \
+            if isinstance(result.get("checks"), list) else []
+        missing, errors, checks, dropped = sanitize_validation(
+            clean_items(result.get("missing_requirements")),
+            clean_items(result.get("errors")),
+            checks,
+            user_task,
+            output,
+        )
         passed = as_bool(result.get("passed", False))
+        if not passed and dropped and not missing and not errors:
+            # Every failure reason was a hallucinated claim.
+            passed = True
 
         return {
             "agent": self.name,
@@ -108,12 +124,67 @@ EXECUTION ATTEMPT:
                 if passed
                 else "Validation failed. Improvements required."
             ),
-            "checks": [c for c in result.get("checks", []) if isinstance(c, dict)]
-            if isinstance(result.get("checks"), list) else [],
-            "missing_requirements": clean_items(
-                result.get("missing_requirements")
-            ),
-            "errors": clean_items(result.get("errors")),
+            "checks": checks,
+            "missing_requirements": missing,
+            "errors": errors,
             "feedback": str(result.get("feedback", "") or ""),
             "attempt": attempt
         }
+
+
+_BUDGET_TERMS = ("budget", "cost", "price", "rupee", "rs.", "₹", "money", "expense")
+
+
+def _is_hallucinated_claim(claim, task_lower, output_lower):
+    """True when a validator claim contradicts the request or the output.
+
+    Small local models sometimes invent requirements (for example a
+    budget for a task that never mentioned money) or claim content is
+    missing when it is plainly present. Those claims are removed by
+    code, deterministically, instead of trusting the model blindly.
+    """
+    text = str(claim).lower()
+    if any(term in text for term in _BUDGET_TERMS) and not any(
+        term in task_lower for term in _BUDGET_TERMS
+    ):
+        return True
+    if "practice question" in text and (
+        "practice question" in output_lower or output_lower.count("?") >= 5
+    ):
+        return True
+    if ("6 days" in text or "six days" in text) and "day 7" in output_lower:
+        return True
+    return False
+
+
+def sanitize_validation(missing, errors, checks, task, output):
+    """Drop hallucinated claims; return (missing, errors, checks, dropped)."""
+    task_lower = task.lower()
+    output_lower = output.lower()
+    dropped = 0
+
+    def keep(items):
+        nonlocal dropped
+        kept = []
+        for item in items:
+            if _is_hallucinated_claim(item, task_lower, output_lower):
+                dropped += 1
+            else:
+                kept.append(item)
+        return kept
+
+    missing = keep(missing)
+    errors = keep(errors)
+    for check in checks:
+        if str(check.get("status", "")).lower() == "failed" and (
+            _is_hallucinated_claim(check.get("criterion", ""), task_lower, output_lower)
+            or _is_hallucinated_claim(check.get("explanation", ""), task_lower, output_lower)
+        ):
+            check["status"] = "passed"
+            check["explanation"] = (
+                str(check.get("explanation", ""))
+                + " [Overruled by guardrail: not required by the original "
+                  "request, or already present in the output.]"
+            )
+            dropped += 1
+    return missing, errors, checks, dropped

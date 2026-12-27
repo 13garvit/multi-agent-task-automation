@@ -37,7 +37,8 @@ IMPORTANT INSTRUCTIONS:
 10. Make the output directly useful to the user.
 11. Be concise: maximum about 600 words. Use short tables and bullet points instead of long paragraphs. Cover every requested item, but do not pad.
 12. Structure the output with a clear markdown heading for EVERY item the user requested, using the user's own words for the heading (for example "## Schedule", "## Budget Allocation", "## Final Checklist"). Never skip a heading.
-13. If there is a budget, present it as a table whose rows add up EXACTLY to the stated budget, with a final "Total" row showing that exact amount. Add the rows up yourself before answering; adjust a row if needed.
+13. If the user asks for a number of days or items, include EXACTLY that many, numbered one by one (Day 1, Day 2, ...), and count them before finishing. If practice questions are requested, write actual questions ending with "?", not descriptions of questions.
+14. If there is a budget, present it as a table whose rows add up EXACTLY to the stated budget, with a final "Total" row showing that exact amount. Add the rows up yourself before answering; adjust a row if needed.
 
 ORIGINAL USER REQUEST:
 {user_task}
@@ -67,7 +68,7 @@ in the validation feedback.
 Now execute the plan and produce the actual deliverable.
 """
 
-        output = chat(prompt, model=self.model, max_tokens=1100)
+        output = chat(prompt, model=self.model, max_tokens=1400)
 
         return {
             "agent": self.name,
