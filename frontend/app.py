@@ -1,4 +1,5 @@
 
+import json
 import streamlit as st
 import sys
 import os
@@ -13,6 +14,8 @@ sys.path.append(
     )
 )
 
+from core.demo import run_demo_workflow
+from core.llm import DEFAULT_MODEL, check_ollama
 from core.workflow import MultiAgentWorkflow
 
 
@@ -197,11 +200,17 @@ with st.sidebar:
 
     st.markdown("### System Status")
 
-    st.success("Application Ready")
+    ollama_ok, ollama_message = check_ollama()
+
+    if ollama_ok:
+        st.success(ollama_message)
+    else:
+        st.error(ollama_message)
+        st.caption("Start Ollama, then refresh this page.")
 
     st.markdown("### AI Configuration")
 
-    st.write("**Model:** Qwen 2.5 7B")
+    st.write(f"**Model:** {DEFAULT_MODEL}")
     st.write("**Runtime:** Ollama")
     st.write("**Processing:** Local LLM")
 
@@ -229,11 +238,36 @@ with st.sidebar:
 
     st.write("Maximum execution attempts: **2**")
 
+    demo_mode = st.toggle(
+        "Demo mode (no Ollama needed)",
+        value=not ollama_ok,
+        help="Simulated agent outputs so the interface can be explored "
+             "without Ollama. Turn off for the real LLM pipeline.",
+    )
+
+    if demo_mode:
+        st.info("Demo mode ON: outputs are simulated and labelled. "
+                "Turn it off (with Ollama running) for real results.")
+
     st.caption("Powered by Python, Streamlit and Ollama")
+
+    history = st.session_state.get("history", [])
+
+    if history:
+
+        st.divider()
+        st.markdown("### Session History")
+
+        for item in reversed(history):
+            st.caption(
+                f"{item['final_status'].upper()} · "
+                f"{item['total_attempts']} attempt(s) · {item['task'][:60]}"
+            )
 
     if st.button("Clear Session", use_container_width=True):
 
         st.session_state.pop("result", None)
+        st.session_state.pop("history", None)
         st.rerun()
 
 
@@ -267,8 +301,36 @@ st.markdown(
 
 st.markdown("### What would you like to accomplish?")
 
+SAMPLE_TASKS = {
+    "Choose a sample task...": "",
+    "Hackathon plan (budget check)": (
+        "Plan a 3-day college hackathon for 50 students with a total "
+        "budget of Rs. 20000. Include a detailed schedule for all three "
+        "days, food and refreshments, prize distribution, volunteer "
+        "responsibilities, budget allocation and a final event checklist."
+    ),
+    "Machine learning project": (
+        "Develop a machine learning project for insurance fraud "
+        "detection using Python and Random Forest. Include the dataset, "
+        "preprocessing, model training, evaluation metrics and deployment."
+    ),
+    "Exam study plan": (
+        "Create a 14-day study plan for Data Structures and Algorithms, "
+        "2 hours per day, covering arrays, linked lists, trees, graphs "
+        "and dynamic programming, with daily practice questions."
+    ),
+}
+
+sample = st.selectbox("Sample tasks", list(SAMPLE_TASKS))
+
+if sample != "Choose a sample task..." and \
+        st.session_state.get("loaded_sample") != sample:
+    st.session_state["task_text"] = SAMPLE_TASKS[sample]
+    st.session_state["loaded_sample"] = sample
+
 user_task = st.text_area(
     "Task description",
+    key="task_text",
     height=145,
     placeholder=(
         "Describe your task here...\n\n"
@@ -311,35 +373,56 @@ if run_button:
         try:
 
             progress = st.progress(0)
-
             status_text = st.empty()
 
-            status_text.info(
-                "Initializing the multi-agent workflow..."
-            )
+            stage_progress = {
+                "Coordinator Agent": 15,
+                "Planning Agent": 35,
+                "Execution Agent": 60,
+                "Validation Agent": 80,
+                "Reporting Agent": 95,
+            }
 
-            workflow = MultiAgentWorkflow()
+            def on_progress(event):
+                percent = stage_progress.get(event["agent"], 50)
+                if event["status"] == "running":
+                    progress.progress(percent)
+                    status_text.info(
+                        f"{event['agent']}: {event['message']}"
+                    )
+                elif event["status"] == "retrying":
+                    status_text.warning(event["message"])
 
-            status_text.info(
-                "AI agents are analyzing, planning and executing your task. "
-                "This may take a few minutes."
-            )
-
-            progress.progress(20)
-
-            result = workflow.run(user_task)
+            if demo_mode:
+                result = run_demo_workflow(
+                    user_task, progress_callback=on_progress
+                )
+            else:
+                workflow = MultiAgentWorkflow()
+                result = workflow.run(
+                    user_task, progress_callback=on_progress
+                )
 
             progress.progress(100)
-
-            status_text.success(
-                "Workflow execution completed."
-            )
+            status_text.success("Workflow execution completed.")
 
             st.session_state["result"] = result
+            st.session_state.setdefault("history", []).append({
+                "task": result["task"],
+                "final_status": result["final_status"],
+                "total_attempts": result["total_attempts"],
+            })
 
         except Exception as e:
 
             st.error(f"Workflow execution failed: {e}")
+            with st.expander("Troubleshooting"):
+                st.markdown(
+                    "1. Make sure **Ollama** is running on this machine.\n"
+                    f"2. Download the model: `ollama pull {DEFAULT_MODEL}`\n"
+                    "3. Check the sidebar status shows Ollama as ready, "
+                    "then run the workflow again."
+                )
 
 
 # --------------------------------------------------
@@ -360,7 +443,7 @@ if "result" in st.session_state:
 
     st.markdown("### Execution Overview")
 
-    c1, c2, c3 = st.columns(3)
+    c1, c2, c3, c4 = st.columns(4)
 
     with c1:
 
@@ -385,6 +468,14 @@ if "result" in st.session_state:
         st.metric(
             "Validation Status",
             status
+        )
+
+    with c4:
+
+        st.metric(
+            "Time Taken",
+            f"{result.get('duration_seconds', '-')}s",
+            result.get("model", "")
         )
 
     st.write("")
@@ -623,13 +714,25 @@ if "result" in st.session_state:
 
     report_text = result["report"]["report"]
 
-    st.download_button(
-        label="⬇ Download Final Report",
-        data=report_text,
-        file_name="NEXUS_AI_Final_Report.md",
-        mime="text/markdown",
-        use_container_width=True
-    )
+    export_col1, export_col2 = st.columns(2)
+
+    with export_col1:
+        st.download_button(
+            label="⬇ Download Final Report",
+            data=report_text,
+            file_name="NEXUS_AI_Final_Report.md",
+            mime="text/markdown",
+            use_container_width=True
+        )
+
+    with export_col2:
+        st.download_button(
+            label="⬇ Download Full Trace (JSON)",
+            data=json.dumps(result, indent=2, default=str),
+            file_name="NEXUS_AI_Execution_Trace.json",
+            mime="application/json",
+            use_container_width=True
+        )
 
 
 # --------------------------------------------------

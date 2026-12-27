@@ -1,13 +1,14 @@
 
-import ollama
 import json
+
+from core.llm import DEFAULT_MODEL, as_list, chat_json
 
 
 class PlannerAgent:
 
-    def __init__(self):
+    def __init__(self, model=None):
         self.name = "Planning Agent"
-        self.model = "qwen2.5:7b"
+        self.model = model or DEFAULT_MODEL
 
     def process(self, user_task, coordinator_analysis):
 
@@ -45,31 +46,22 @@ COORDINATOR ANALYSIS:
 {json.dumps(coordinator_analysis, indent=2)}
 """
 
-        response = ollama.chat(
-            model=self.model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            format="json"
-        )
+        result = chat_json(prompt, model=self.model)
 
-        result = json.loads(
-            response["message"]["content"]
-        )
+        steps = as_list(result.get("steps"))
+        if not steps:
+            steps = ["Execute the task as described in the objective."]
 
         return {
             "agent": self.name,
             "status": "completed",
-            "task_type": result["task_type"],
-            "objective": result["objective"],
-            "steps": result["steps"],
-            "required_resources": result["required_resources"],
-            "expected_output": result["expected_output"],
+            "task_type": result.get("task_type", "general"),
+            "objective": result.get("objective", user_task),
+            "steps": steps,
+            "required_resources": as_list(result.get("required_resources")),
+            "expected_output": result.get("expected_output", ""),
             "message": (
-                f"Generated {len(result['steps'])} "
+                f"Generated {len(steps)} "
                 "task-specific execution steps."
             )
         }

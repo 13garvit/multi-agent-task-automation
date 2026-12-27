@@ -1,13 +1,14 @@
 
-import ollama
 import json
+
+from core.llm import DEFAULT_MODEL, chat
 
 
 class ExecutorAgent:
 
-    def __init__(self):
+    def __init__(self, model=None):
         self.name = "Execution Agent"
-        self.model = "qwen2.5:7b"
+        self.model = model or DEFAULT_MODEL
 
     def process(self, plan, user_task, attempt=1, feedback=None):
 
@@ -63,17 +64,7 @@ in the validation feedback.
 Now execute the plan and produce the actual deliverable.
 """
 
-        response = ollama.chat(
-            model=self.model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
-        )
-
-        output = response["message"]["content"]
+        output = chat(prompt, model=self.model)
 
         return {
             "agent": self.name,

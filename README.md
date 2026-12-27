@@ -77,7 +77,8 @@ multi-agent-task-automation/
 │
 ├── core/
 │   ├── __init__.py
-│   └── workflow.py
+│   ├── llm.py          # shared Ollama access, JSON parsing, health check
+│   └── workflow.py     # orchestrates the five agents + retry loop
 │
 ├── frontend/
 │   └── app.py
@@ -155,15 +156,51 @@ http://localhost:8501
 - Automated output validation.
 - Feedback-driven execution retries.
 - Structured execution traces.
-- Interactive Streamlit dashboard.
+- Interactive Streamlit dashboard with live per-agent progress.
+- Real Ollama/model health check in the sidebar.
+- Built-in sample tasks, session history, and report + JSON trace export.
+- **Demo mode**: a clearly-labelled simulated workflow (sidebar toggle,
+  on automatically when Ollama is unavailable) so the interface can be
+  opened and explored without the model. Turn it off for real results.
+- Robust LLM handling: JSON repair retry, safe defaults for missing
+  fields, and clear error messages when Ollama is unavailable.
 - Local LLM inference using Ollama.
+
+## Configuration
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `OLLAMA_MODEL` | `qwen2.5:7b` | Model used by every agent |
+| `OLLAMA_HOST` | Ollama default | Ollama server address, if not local default |
 
 ## Testing
 
-The project includes test files for evaluating the workflow:
+The unit tests run **offline** with a mocked LLM — no Ollama or model
+download needed:
 
-- `test_workflow.py` – Tests the multi-agent workflow.
-- `test_llm_workflow.py` – Tests the LLM-powered workflow.
+```bash
+python -m unittest discover -s tests -v
+```
+
+They cover the full workflow, the validation retry loop, max-attempt
+behaviour, JSON parsing/repair, and agent robustness against missing or
+malformed model output.
+
+For a manual end-to-end check against the real model (Ollama must be
+running):
+
+```bash
+python scripts/manual_llm_test.py
+python test_ollama.py
+```
+
+## Troubleshooting
+
+- **Sidebar says Ollama is not reachable** — start the Ollama app/service,
+  then refresh the page.
+- **Model not downloaded** — run `ollama pull qwen2.5:7b`.
+- **First run is slow** — the model loads into memory on first use;
+  subsequent runs are faster.
 
 ## Current Limitations
 

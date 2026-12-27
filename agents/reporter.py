@@ -1,13 +1,14 @@
 
-import ollama
 import json
+
+from core.llm import DEFAULT_MODEL, chat
 
 
 class ReporterAgent:
 
-    def __init__(self):
+    def __init__(self, model=None):
         self.name = "Reporting Agent"
-        self.model = "qwen2.5:7b"
+        self.model = model or DEFAULT_MODEL
 
     def process(self, task, validation, execution_result):
 
@@ -31,7 +32,7 @@ INSTRUCTIONS:
 8. Do not hide validation failures.
 
 VALIDATION STATUS:
-{validation["status"]}
+{validation.get("status", "unknown")}
 
 VALIDATION DETAILS:
 {json.dumps(validation, indent=2)}
@@ -40,22 +41,12 @@ ORIGINAL USER REQUEST:
 {task}
 
 EXECUTION RESULT:
-{execution_result["output"]}
+{execution_result.get("output", "")}
 
 Prepare a clear, professional final response.
 """
 
-        response = ollama.chat(
-            model=self.model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
-        )
-
-        report = response["message"]["content"]
+        report = chat(prompt, model=self.model)
 
         return {
             "agent": self.name,

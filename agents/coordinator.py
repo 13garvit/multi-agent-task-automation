@@ -1,13 +1,12 @@
 
-import ollama
-import json
+from core.llm import DEFAULT_MODEL, as_list, chat_json
 
 
 class CoordinatorAgent:
 
-    def __init__(self):
+    def __init__(self, model=None):
         self.name = "Coordinator Agent"
-        self.model = "qwen2.5:7b"
+        self.model = model or DEFAULT_MODEL
 
     def process(self, user_task):
 
@@ -39,25 +38,20 @@ USER REQUEST:
 {user_task}
 """
 
-        response = ollama.chat(
-            model=self.model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            format="json"
-        )
+        result = chat_json(prompt, model=self.model)
 
-        result = json.loads(
-            response["message"]["content"]
-        )
+        analysis = {
+            "objective": result.get("objective", user_task),
+            "task_type": result.get("task_type", "general"),
+            "deliverables": as_list(result.get("deliverables")),
+            "constraints": as_list(result.get("constraints")),
+            "technologies": as_list(result.get("technologies")),
+        }
 
         return {
             "agent": self.name,
             "status": "completed",
-            "analysis": result,
+            "analysis": analysis,
             "message": (
                 "User request analyzed successfully."
             )

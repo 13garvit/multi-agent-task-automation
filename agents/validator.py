@@ -1,13 +1,12 @@
 
-import ollama
-import json
+from core.llm import DEFAULT_MODEL, as_bool, as_list, chat_json
 
 
 class ValidatorAgent:
 
-    def __init__(self):
+    def __init__(self, model=None):
         self.name = "Validation Agent"
-        self.model = "qwen2.5:7b"
+        self.model = model or DEFAULT_MODEL
 
     def process(self, execution_result, user_task):
 
@@ -75,22 +74,9 @@ EXECUTION ATTEMPT:
 {attempt}
 """
 
-        response = ollama.chat(
-            model=self.model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            format="json"
-        )
+        result = chat_json(prompt, model=self.model)
 
-        result = json.loads(
-            response["message"]["content"]
-        )
-
-        passed = result.get("passed", False)
+        passed = as_bool(result.get("passed", False))
 
         return {
             "agent": self.name,
@@ -100,11 +86,12 @@ EXECUTION ATTEMPT:
                 if passed
                 else "Validation failed. Improvements required."
             ),
-            "checks": result.get("checks", []),
-            "missing_requirements": result.get(
-                "missing_requirements", []
+            "checks": [c for c in result.get("checks", []) if isinstance(c, dict)]
+            if isinstance(result.get("checks"), list) else [],
+            "missing_requirements": as_list(
+                result.get("missing_requirements")
             ),
-            "errors": result.get("errors", []),
-            "feedback": result.get("feedback", ""),
+            "errors": as_list(result.get("errors")),
+            "feedback": str(result.get("feedback", "") or ""),
             "attempt": attempt
         }
