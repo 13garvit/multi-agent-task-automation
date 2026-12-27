@@ -310,7 +310,12 @@ st.markdown("### What would you like to accomplish?")
 
 SAMPLE_TASKS = {
     "Choose a sample task...": "",
-    "Quick demo - 1-day workshop (fastest)": (
+    "Quick demo - 7-day study plan (fastest)": (
+        "Create a 7-day study plan for Data Structures, 1 hour per day. "
+        "Include the topic for each day and two practice questions per "
+        "day. Keep it concise, in a table."
+    ),
+    "1-day workshop with budget": (
         "Plan a 1-day college tech workshop for 40 students with a "
         "budget of Rs. 5000. Include the schedule, topics, budget "
         "allocation and a final checklist. Keep it concise."

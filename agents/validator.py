@@ -69,6 +69,12 @@ Set passed to false ONLY if a major requested deliverable
 is completely missing, or a number/total is clearly wrong.
 Minor gaps or brevity: still pass, and list them under
 missing_requirements as improvement notes.
+A markdown heading for a requested item, with content
+under it, means that item IS present - do not mark it
+missing. Do not fail the output for writing style,
+formatting, or for not being detailed enough. For a
+budget, fail only if the stated total exceeds the budget
+or no budget figures are given at all.
 
 When validation fails, feedback MUST contain
 a numbered list of exact corrections.
