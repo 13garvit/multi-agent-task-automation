@@ -10,7 +10,8 @@ class FakeOllama:
         self.replies = list(replies)
         self.prompts = []
 
-    def chat(self, model, messages, format=None):
+    def chat(self, model, messages, format=None, options=None):
+        self.last_options = options
         self.prompts.append(messages[0]["content"])
         if not self.replies:
             raise AssertionError("FakeOllama ran out of queued replies")

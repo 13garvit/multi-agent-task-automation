@@ -45,10 +45,21 @@ def _content(response):
     return getattr(message, "content", "") or ""
 
 
-def chat(prompt, model=None, json_mode=False):
-    """Send one prompt to Ollama and return the reply text."""
+def chat(prompt, model=None, json_mode=False, max_tokens=900, temperature=0.3):
+    """Send one prompt to Ollama and return the reply text.
+
+    max_tokens caps generation length and num_ctx keeps the context window
+    small; together they are the difference between a ~5 minute run and a
+    ~30 minute run on a laptop CPU/GPU.
+    """
     model = model or DEFAULT_MODEL
-    kwargs = {}
+    kwargs = {
+        "options": {
+            "num_predict": max_tokens,
+            "num_ctx": 4096,
+            "temperature": temperature,
+        }
+    }
     if json_mode:
         kwargs["format"] = "json"
     try:
@@ -85,9 +96,10 @@ def extract_json(text):
         raise
 
 
-def chat_json(prompt, model=None):
+def chat_json(prompt, model=None, max_tokens=700):
     """Ask for JSON, retrying once with a repair prompt if parsing fails."""
-    text = chat(prompt, model=model, json_mode=True)
+    text = chat(prompt, model=model, json_mode=True,
+                max_tokens=max_tokens, temperature=0.1)
     try:
         result = extract_json(text)
     except (json.JSONDecodeError, ValueError):
@@ -97,7 +109,8 @@ def chat_json(prompt, model=None):
             f"{text}"
         )
         try:
-            result = extract_json(chat(repair, model=model, json_mode=True))
+            result = extract_json(chat(repair, model=model, json_mode=True,
+                                   max_tokens=max_tokens, temperature=0.1))
         except (json.JSONDecodeError, ValueError) as exc:
             raise LLMError(
                 "The model did not return valid JSON, even after a retry. "

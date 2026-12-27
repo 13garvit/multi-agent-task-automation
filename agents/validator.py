@@ -14,7 +14,7 @@ class ValidatorAgent:
         attempt = execution_result.get("attempt", 1)
 
         prompt = f"""
-You are a strict Quality Assurance Agent.
+You are a fair Quality Assurance Agent.
 
 Your task is to verify whether the Execution Agent
 has fulfilled EVERY requirement in the original request.
@@ -64,8 +64,11 @@ Return valid JSON:
     "feedback": "Specific instructions for the Executor"
 }}
 
-Set passed to false if any essential requirement
-is missing or a significant error is identified.
+Return at most 5 checks, one per major requirement.
+Set passed to false ONLY if a major requested deliverable
+is completely missing, or a number/total is clearly wrong.
+Minor gaps or brevity: still pass, and list them under
+missing_requirements as improvement notes.
 
 When validation fails, feedback MUST contain
 a numbered list of exact corrections.
@@ -74,7 +77,7 @@ EXECUTION ATTEMPT:
 {attempt}
 """
 
-        result = chat_json(prompt, model=self.model)
+        result = chat_json(prompt, model=self.model, max_tokens=650)
 
         passed = as_bool(result.get("passed", False))
 

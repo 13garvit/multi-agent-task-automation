@@ -15,8 +15,10 @@
 
 1. **Problem**: a single LLM reply is unplanned and unchecked. This system
    splits the work across five specialised agents.
-2. Pick the **Hackathon plan** sample task (it has a hard budget, so the
-   Validator has something concrete to check) and click *Execute Workflow*.
+2. For a live demo, select **qwen2.5:3b** in the sidebar (much faster
+   on a laptop; download it beforehand) and pick the **Quick demo**
+   sample task. The detailed hackathon task on 7B can take 20+ minutes
+   and is better shown as a pre-run result. Click *Execute Workflow*.
 3. Point at the live status as each agent runs: Coordinator → Planner →
    Executor → Validator → Reporter.
 4. Walk the tabs: Coordinator analysis (JSON), Planner steps, Executor

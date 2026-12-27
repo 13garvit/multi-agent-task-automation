@@ -198,19 +198,26 @@ with st.sidebar:
 
     st.divider()
 
+    st.markdown("### AI Configuration")
+
+    selected_model = st.selectbox(
+        "Model",
+        ["qwen2.5:7b", "qwen2.5:3b"],
+        index=0 if DEFAULT_MODEL == "qwen2.5:7b" else 1,
+        help="7B = better quality, slower. 3B = much faster, "
+             "recommended for a live demo on a laptop. "
+             "Download it once with: ollama pull qwen2.5:3b",
+    )
+
     st.markdown("### System Status")
 
-    ollama_ok, ollama_message = check_ollama()
+    ollama_ok, ollama_message = check_ollama(model=selected_model)
 
     if ollama_ok:
         st.success(ollama_message)
     else:
         st.error(ollama_message)
         st.caption("Start Ollama, then refresh this page.")
-
-    st.markdown("### AI Configuration")
-
-    st.write(f"**Model:** {DEFAULT_MODEL}")
     st.write("**Runtime:** Ollama")
     st.write("**Processing:** Local LLM")
 
@@ -303,7 +310,12 @@ st.markdown("### What would you like to accomplish?")
 
 SAMPLE_TASKS = {
     "Choose a sample task...": "",
-    "Hackathon plan (budget check)": (
+    "Quick demo - 1-day workshop (fastest)": (
+        "Plan a 1-day college tech workshop for 40 students with a "
+        "budget of Rs. 5000. Include the schedule, topics, budget "
+        "allocation and a final checklist. Keep it concise."
+    ),
+    "Hackathon plan (detailed, slower)": (
         "Plan a 3-day college hackathon for 50 students with a total "
         "budget of Rs. 20000. Include a detailed schedule for all three "
         "days, food and refreshments, prize distribution, volunteer "
@@ -398,7 +410,7 @@ if run_button:
                     user_task, progress_callback=on_progress
                 )
             else:
-                workflow = MultiAgentWorkflow()
+                workflow = MultiAgentWorkflow(model=selected_model)
                 result = workflow.run(
                     user_task, progress_callback=on_progress
                 )
@@ -419,7 +431,7 @@ if run_button:
             with st.expander("Troubleshooting"):
                 st.markdown(
                     "1. Make sure **Ollama** is running on this machine.\n"
-                    f"2. Download the model: `ollama pull {DEFAULT_MODEL}`\n"
+                    f"2. Download the model: `ollama pull {selected_model}`\n"
                     "3. Check the sidebar status shows Ollama as ready, "
                     "then run the workflow again."
                 )

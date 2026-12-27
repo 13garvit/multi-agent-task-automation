@@ -22,6 +22,7 @@ Analyze the user's request and identify:
 4. Important constraints
 5. Relevant technologies or resources
 
+Keep every list to at most 5 short items.
 Do not solve the task yourself.
 Your responsibility is to understand the request
 and prepare structured instructions for the Planner.
@@ -38,7 +39,7 @@ USER REQUEST:
 {user_task}
 """
 
-        result = chat_json(prompt, model=self.model)
+        result = chat_json(prompt, model=self.model, max_tokens=450)
 
         analysis = {
             "objective": result.get("objective", user_task),

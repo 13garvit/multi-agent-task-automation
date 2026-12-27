@@ -35,6 +35,7 @@ IMPORTANT INSTRUCTIONS:
    has been executed when it has not.
 9. Explain important technical decisions.
 10. Make the output directly useful to the user.
+11. Be concise: maximum about 600 words. Use short tables and bullet points instead of long paragraphs. Cover every requested item, but do not pad.
 
 ORIGINAL USER REQUEST:
 {user_task}
@@ -64,7 +65,7 @@ in the validation feedback.
 Now execute the plan and produce the actual deliverable.
 """
 
-        output = chat(prompt, model=self.model)
+        output = chat(prompt, model=self.model, max_tokens=1100)
 
         return {
             "agent": self.name,

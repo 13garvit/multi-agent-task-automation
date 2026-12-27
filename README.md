@@ -199,8 +199,11 @@ python test_ollama.py
 - **Sidebar says Ollama is not reachable** — start the Ollama app/service,
   then refresh the page.
 - **Model not downloaded** — run `ollama pull qwen2.5:7b`.
-- **First run is slow** — the model loads into memory on first use;
-  subsequent runs are faster.
+- **Runs feel slow** — generation is capped per agent and the context
+  window is kept small, but a 7B model on a laptop still takes minutes
+  for detailed tasks. For a live demo, select **qwen2.5:3b** in the
+  sidebar (download once: `ollama pull qwen2.5:3b`) and use the
+  *Quick demo* sample task; keep 7B for detailed offline runs.
 
 ## Current Limitations
 

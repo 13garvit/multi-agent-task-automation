@@ -30,6 +30,7 @@ REQUIREMENTS:
 5. Avoid generic or repetitive steps.
 6. Make every step specific to the requested task.
 7. Do not execute the task. Only create its plan.
+8. Maximum 6 steps, each a single short sentence.
 
 Return valid JSON with these keys:
 
@@ -46,7 +47,7 @@ COORDINATOR ANALYSIS:
 {json.dumps(coordinator_analysis, indent=2)}
 """
 
-        result = chat_json(prompt, model=self.model)
+        result = chat_json(prompt, model=self.model, max_tokens=600)
 
         steps = as_list(result.get("steps"))
         if not steps:
