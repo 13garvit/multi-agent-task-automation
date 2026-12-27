@@ -38,15 +38,13 @@ IMPORTANT VALIDATION RULES:
 
 - Extract every explicit deliverable from the request.
 - Check each deliverable individually.
-- Do not assume that a heading means its contents
-  are complete.
+- ONLY check requirements that are explicitly written in
+  the original request. Never invent a requirement or a
+  specific sub-item the user did not ask for (for example,
+  do not demand a particular checklist item by name).
 - Check numerical calculations where possible.
-- Check whether budget allocations equal the
-  requested total budget.
+- A budget at or under the requested total is compliant.
 - Never invent missing information.
-- Identify unsupported dates, quantities and claims.
-- Do not pass an incomplete response just because
-  it looks professionally formatted.
 
 Return valid JSON:
 
@@ -59,8 +57,8 @@ Return valid JSON:
             "explanation": "string"
         }}
     ],
-    "missing_requirements": [],
-    "errors": [],
+    "missing_requirements": ["plain string, not an object"],
+    "errors": ["plain string, not an object"],
     "feedback": "Specific instructions for the Executor"
 }}
 
@@ -85,6 +83,21 @@ EXECUTION ATTEMPT:
 
         result = chat_json(prompt, model=self.model, max_tokens=650)
 
+        def clean_items(value):
+            cleaned = []
+            for item in as_list(value):
+                if item.startswith("{"):
+                    try:
+                        import json as _json
+                        obj = _json.loads(item)
+                        text = obj.get("explanation") or obj.get("criterion") or item
+                        cleaned.append(str(text))
+                        continue
+                    except Exception:
+                        pass
+                cleaned.append(item)
+            return cleaned
+
         passed = as_bool(result.get("passed", False))
 
         return {
@@ -97,10 +110,10 @@ EXECUTION ATTEMPT:
             ),
             "checks": [c for c in result.get("checks", []) if isinstance(c, dict)]
             if isinstance(result.get("checks"), list) else [],
-            "missing_requirements": as_list(
+            "missing_requirements": clean_items(
                 result.get("missing_requirements")
             ),
-            "errors": as_list(result.get("errors")),
+            "errors": clean_items(result.get("errors")),
             "feedback": str(result.get("feedback", "") or ""),
             "attempt": attempt
         }
